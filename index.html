@@ -207,7 +207,7 @@ details.box[open] > summary { margin-bottom: 12px; }
 .help { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
 .help code { background: #eef3f0; padding: 1px 8px; border-radius: 6px; direction: ltr; unicode-bidi: embed; }
 .rows { display: grid; margin-top: 14px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-.row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--line); background: #fff; }
+.row { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--line); background: #fff; }
 .row:last-child { border-bottom: 0; }
 .row:nth-child(even) { background: #f8fbf9; }
 .row:hover { background: #fdf7e6; }
@@ -253,7 +253,8 @@ details.box[open] > summary { margin-bottom: 12px; }
   .plate { grid-area: p; flex-direction: row; justify-content: space-between; max-width: none; width: 100%; padding: 9px 18px; border-radius: 14px; }
   .plate-v { font-size: 24px; }
   .form-grid { grid-template-columns: 1fr; }
-  .row { grid-template-columns: 1fr; }
+  .row { grid-template-columns: auto 1fr; }
+  .row-actions { grid-column: 1 / -1; }
   .stat b { font-size: 26px; }
   .stat { padding: 14px; gap: 10px; }
   .gate { padding: 26px 20px; }
@@ -270,6 +271,14 @@ details.box[open] > summary { margin-bottom: 12px; }
 .similar-note { background: #fff9e8; border: 1px solid #ecd596; border-radius: 20px; padding: 16px 20px; margin-bottom: 16px; }
 .similar-note h3 { margin: 0 0 2px; font-size: 21px; font-weight: 600; }
 .similar-note p { margin: 0; color: var(--muted); }
+
+.check { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 500; }
+.check input { width: 22px; height: 22px; accent-color: #c8942c; cursor: pointer; margin: 0; }
+.selbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding: 10px 16px; background: #f6faf8; border: 1px solid var(--line); border-radius: 14px; }
+.selbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.selcount { font-weight: 600; color: #8a5f12; }
+.selbar + .rows { margin-top: 10px; }
+.row.sel, .row.sel:nth-child(even) { background: #fdf3d4; }
 </style>
 </head>
 <body>
@@ -511,6 +520,11 @@ const store = {
   async remove(id, pw) {
     if (REMOTE) return await rpc("admin_delete_book", { pw, p_id: id });
     lsWrite((lsRead() || memBooks || []).filter((x) => x.id !== id));
+  },
+  async removeMany(ids, pw) {
+    if (REMOTE) return await rpc("admin_delete_books", { pw, p_ids: ids });
+    const gone = new Set(ids);
+    lsWrite((lsRead() || memBooks || []).filter((x) => !gone.has(x.id)));
   },
   async importMany(items, pw) {
     if (REMOTE) return await rpc("admin_import_books", { pw, items });

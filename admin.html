@@ -208,7 +208,7 @@ details.box[open] > summary { margin-bottom: 12px; }
 .help { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
 .help code { background: #eef3f0; padding: 1px 8px; border-radius: 6px; direction: ltr; unicode-bidi: embed; }
 .rows { display: grid; margin-top: 14px; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
-.row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--line); background: #fff; }
+.row { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--line); background: #fff; }
 .row:last-child { border-bottom: 0; }
 .row:nth-child(even) { background: #f8fbf9; }
 .row:hover { background: #fdf7e6; }
@@ -254,7 +254,8 @@ details.box[open] > summary { margin-bottom: 12px; }
   .plate { grid-area: p; flex-direction: row; justify-content: space-between; max-width: none; width: 100%; padding: 9px 18px; border-radius: 14px; }
   .plate-v { font-size: 24px; }
   .form-grid { grid-template-columns: 1fr; }
-  .row { grid-template-columns: 1fr; }
+  .row { grid-template-columns: auto 1fr; }
+  .row-actions { grid-column: 1 / -1; }
   .stat b { font-size: 26px; }
   .stat { padding: 14px; gap: 10px; }
   .gate { padding: 26px 20px; }
@@ -271,6 +272,14 @@ details.box[open] > summary { margin-bottom: 12px; }
 .similar-note { background: #fff9e8; border: 1px solid #ecd596; border-radius: 20px; padding: 16px 20px; margin-bottom: 16px; }
 .similar-note h3 { margin: 0 0 2px; font-size: 21px; font-weight: 600; }
 .similar-note p { margin: 0; color: var(--muted); }
+
+.check { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 500; }
+.check input { width: 22px; height: 22px; accent-color: #c8942c; cursor: pointer; margin: 0; }
+.selbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; padding: 10px 16px; background: #f6faf8; border: 1px solid var(--line); border-radius: 14px; }
+.selbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.selcount { font-weight: 600; color: #8a5f12; }
+.selbar + .rows { margin-top: 10px; }
+.row.sel, .row.sel:nth-child(even) { background: #fdf3d4; }
 </style>
 </head>
 <body>
@@ -485,6 +494,11 @@ const store = {
     if (REMOTE) return await rpc("admin_delete_book", { pw, p_id: id });
     lsWrite((lsRead() || memBooks || []).filter((x) => x.id !== id));
   },
+  async removeMany(ids, pw) {
+    if (REMOTE) return await rpc("admin_delete_books", { pw, p_ids: ids });
+    const gone = new Set(ids);
+    lsWrite((lsRead() || memBooks || []).filter((x) => !gone.has(x.id)));
+  },
   async importMany(items, pw) {
     if (REMOTE) return await rpc("admin_import_books", { pw, items });
     const list = lsRead() || memBooks || [];
@@ -575,7 +589,7 @@ function similarBooks(books, q, exclude, strict) {
 }
 </script>
 <script>
-const state = { books: [], admin: false, pw: "", adminQ: "", adminLimit: 50 };
+const state = { books: [], admin: false, pw: "", adminQ: "", adminLimit: 50, sel: new Set() };
 
 function logout() {
   state.admin = false; state.pw = ""; state.books = [];
@@ -614,6 +628,12 @@ async function enter() {
 }
 function renderPanel() { renderAdmin(); }
 
+function confirmBox(title, text, okLabel, onOk) {
+  openModal(h("div", {}, h("h3", { text: title }), h("p", { text }),
+    h("div", { class: "modal-actions" },
+      h("button", { class: "btn btn-danger", type: "button", text: okLabel, onclick: async () => { closeModal && closeModal(); await onOk(); } }),
+      h("button", { class: "btn", type: "button", text: "إلغاء", onclick: () => closeModal && closeModal() }))));
+}
 function shelfList(id) {
   return h("datalist", { id }, shelvesSummary(state.books).filter((e) => e.label).map((e) => h("option", { value: e.label })));
 }
@@ -721,21 +741,43 @@ function renderAdmin() {
   root.append(h("div", { class: "box" }, h("h3", { text: "الكتب المضافة" }), h("div", { class: "field" }, h("label", { for: "aq", text: "بحث" }), search), h("div", { id: "adminList" })));
   renderAdminList();
 }
+function countWord(n) { return n === 1 ? "كتاب واحد" : n === 2 ? "كتابين" : fmt(n) + (n <= 10 ? " كتب" : " كتابًا"); }
+function bulkDelete() {
+  const ids = [...state.sel], n = ids.length; if (!n) return;
+  confirmBox("حذف " + countWord(n), "سيُحذف " + (n === 1 ? "الكتاب المحدد" : "الكتب المحددة") + " نهائيًا من الفهرس، ولا يمكن التراجع.", "حذف نهائي", async () => {
+    try {
+      await adminCall(() => store.removeMany(ids, state.pw));
+      const gone = new Set(ids); state.books = state.books.filter((x) => !gone.has(x.id)); state.sel.clear();
+      toast("تم حذف " + countWord(n)); renderPanel();
+    } catch (x) {}
+  });
+}
 function renderAdminList() {
   const box = $("adminList"); if (!box) return; box.replaceChildren();
-  let list = norm(state.adminQ) ? searchBooks(state.books, state.adminQ).hits : [...state.books].sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
+  const list = norm(state.adminQ) ? searchBooks(state.books, state.adminQ).hits : [...state.books].sort((a, b) => (b.created_at || "").localeCompare(a.created_at || ""));
+  const alive = new Set(state.books.map((x) => x.id));
+  for (const id of [...state.sel]) if (!alive.has(id)) state.sel.delete(id);
   if (!list.length) { box.append(h("div", { class: "empty", text: state.books.length ? "لا توجد نتائج." : "لم تُضف أي كتب بعد." })); return; }
+  const allOn = list.every((x) => state.sel.has(x.id));
+  box.append(h("div", { class: "selbar" },
+    h("label", { class: "check" },
+      h("input", { type: "checkbox", id: "selAll", checked: allOn, onchange: (e) => { if (e.target.checked) list.forEach((x) => state.sel.add(x.id)); else list.forEach((x) => state.sel.delete(x.id)); renderAdminList(); } }),
+      h("span", { text: "تحديد الكل (" + fmt(list.length) + ")" })),
+    state.sel.size ? h("div", { class: "selbar-actions" },
+      h("span", { class: "selcount", text: "المحدد: " + fmt(state.sel.size) }),
+      h("button", { class: "btn btn-sm btn-danger", type: "button", text: "حذف المحدد", onclick: bulkDelete }),
+      h("button", { class: "btn btn-sm", type: "button", text: "إلغاء التحديد", onclick: () => { state.sel.clear(); renderAdminList(); } })) : null));
   const shown = list.slice(0, state.adminLimit);
-  box.append(h("div", { class: "rows" }, shown.map((b) => h("div", { class: "row" },
+  box.append(h("div", { class: "rows" }, shown.map((b) => h("div", { class: "row" + (state.sel.has(b.id) ? " sel" : "") },
+    h("label", { class: "check", "aria-label": "تحديد " + b.title }, h("input", { type: "checkbox", checked: state.sel.has(b.id), onchange: (e) => { if (e.target.checked) state.sel.add(b.id); else state.sel.delete(b.id); renderAdminList(); } })),
     h("div", { class: "row-main" }, h("div", { class: "row-title", text: b.title }), h("div", { class: "row-sub" }, h("span", { class: "tag", text: "الرف " + b.shelf }), b.author ? h("span", { text: b.author }) : null)),
     h("div", { class: "row-actions" },
       h("button", { class: "btn btn-sm", type: "button", text: "تعديل", onclick: () => openEdit(b) }),
       h("button", { class: "btn btn-sm btn-danger", type: "button", text: "حذف", onclick: () => confirmBox("حذف الكتاب", "سيُحذف «" + b.title + "» نهائيًا من الفهرس.", "حذف", async () => {
-        try { await adminCall(() => store.remove(b.id, state.pw)); state.books = state.books.filter((x) => x.id !== b.id); toast("تم الحذف"); renderPanel(); } catch (x) {}
+        try { await adminCall(() => store.remove(b.id, state.pw)); state.books = state.books.filter((x) => x.id !== b.id); state.sel.delete(b.id); toast("تم الحذف"); renderPanel(); } catch (x) {}
       }) }))))));
   if (list.length > shown.length) box.append(h("div", { class: "more" }, h("button", { class: "btn", type: "button", text: "عرض المزيد (" + fmt(list.length - shown.length) + ")", onclick: () => { state.adminLimit += 50; renderAdminList(); } })));
 }
-
 
 /* ============ تشغيل ============ */
 $("demoNote").hidden = REMOTE;
