@@ -627,7 +627,7 @@ function adminCall(fn) {
 }
 function openEdit(b) {
   const t = h("input", { id: "eT", value: b.title, maxlength: 300 });
-  const s = h("input", { id: "eS", value: b.shelf, list: "shelvesDl", maxlength: 60 });
+  const s = h("input", { id: "eS", value: b.shelf, maxlength: 60 });
   const a = h("input", { id: "eA", value: b.author || "", maxlength: 200 });
   const err = h("p", { class: "err" });
   const form = h("form", { onsubmit: async (e) => {
@@ -639,8 +639,7 @@ function openEdit(b) {
       closeModal && closeModal(); renderPanel(); toast("تم حفظ التعديل");
     } catch (x) {}
   } },
-    h("h3", { text: "تعديل الكتاب" }), shelfList("shelvesDl"),
-    h("div", { class: "field" }, h("label", { for: "eT", text: "اسم الكتاب" }), t),
+    h("h3", { text: "تعديل الكتاب" }),     h("div", { class: "field" }, h("label", { for: "eT", text: "اسم الكتاب" }), t),
     h("div", { class: "field" }, h("label", { for: "eS", text: "الرف" }), s),
     h("div", { class: "field" }, h("label", { for: "eA", text: "المؤلف أو ملاحظة (اختياري)" }), a), err,
     h("div", { class: "modal-actions" }, h("button", { class: "btn btn-primary", type: "submit", text: "حفظ" }), h("button", { class: "btn", type: "button", text: "إلغاء", onclick: () => closeModal && closeModal() })));
@@ -668,7 +667,7 @@ function renderAdmin() {
 
   // إضافة
   const fT = h("input", { id: "aT", maxlength: 300, placeholder: "مثال: مدارج السالكين", autocomplete: "off" });
-  const fS = h("input", { id: "aS", list: "shelvesDl2", maxlength: 60, placeholder: "أي حروف وأرقام: أ-٣ ، ب٢-٥ ، عمود ٥ صف ٣", autocomplete: "off" });
+  const fS = h("input", { id: "aS", maxlength: 60, placeholder: "اكتب أي اسم تريده", autocomplete: "off" });
   const fA = h("input", { id: "aA", maxlength: 200, placeholder: "مثال: ابن القيم", autocomplete: "off" });
   const err = h("p", { class: "err" });
   const addBtn = h("button", { class: "btn btn-primary", type: "submit", text: "إضافة الكتاب" });
@@ -685,12 +684,11 @@ function renderAdmin() {
       const keepShelf = shelf; renderPanel(); $("aS").value = keepShelf; $("aT").focus(); toast("أُضيف الكتاب");
     } catch (x) { addBtn.disabled = false; }
   } },
-    h("h3", { text: "إضافة كتاب" }), shelfList("shelvesDl2"),
-    h("div", { class: "form-grid" },
+    h("h3", { text: "إضافة كتاب" }),     h("div", { class: "form-grid" },
       h("div", { class: "field" }, h("label", { for: "aT", text: "اسم الكتاب" }), fT),
       h("div", { class: "field" }, h("label", { for: "aS", text: "الرف" }), fS),
       h("div", { class: "field" }, h("label", { for: "aA", text: "المؤلف أو ملاحظة (اختياري)" }), fA)),
-    h("p", { class: "help", style: "margin:12px 0 0", text: "سمِّ الرف كما تريد بأي حروف وأرقام (عربية أو إنجليزية) وبأي ترتيب. الكتب ذات الاسم المتشابه مثل أ-٣ وأ-3 تُجمع في رف واحد." }),
+    h("p", { class: "help", style: "margin:12px 0 0", text: "اكتب اسم الرف بحرية: حروف أو أرقام أو الاثنين معًا، بالعربي أو الإنجليزي، مثل أ-٣ أو ب٢-٥ أو عمود ٥ صف ٣." }),
     h("div", { class: "form-actions" }, addBtn, err)));
 
   // استيراد
