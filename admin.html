@@ -304,7 +304,7 @@ details.box[open] > summary { margin-bottom: 12px; }
 /* ============ الإعدادات ============
    اترك الحقلين فارغين للنسخة التجريبية (تخزين محلي في المتصفح).
    لتخزين مشترك: ضع رابط مشروع Supabase والمفتاح العام (anon). */
-const CONFIG = { SUPABASE_URL: "", SUPABASE_ANON_KEY: "" };
+const CONFIG = { SUPABASE_URL: "https://agagazoixliwdggeezwr.supabase.co", SUPABASE_ANON_KEY: "sb_publishable_0Od-nwtE6sIIydfkTxmGfA_bQGq_Tfp" };
 const REMOTE = !!(CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY);
 const DEMO_PW_HASH = "16243d3c1ed3768339411e51f78e52695f2c7bdb0cce6d0d4ebf1307998be6cc";
 
@@ -453,7 +453,7 @@ async function rest(path, opts) {
   try {
     const r = await fetch(CONFIG.SUPABASE_URL + "/rest/v1/" + path, Object.assign({}, opts, {
       signal: ctl.signal,
-      headers: Object.assign({ apikey: CONFIG.SUPABASE_ANON_KEY, Authorization: "Bearer " + CONFIG.SUPABASE_ANON_KEY, "Content-Type": "application/json" }, opts.headers || {}),
+      headers: Object.assign({ apikey: CONFIG.SUPABASE_ANON_KEY, "Content-Type": "application/json" }, CONFIG.SUPABASE_ANON_KEY.startsWith("eyJ") ? { Authorization: "Bearer " + CONFIG.SUPABASE_ANON_KEY } : {}, opts.headers || {}),
     }));
     const txt = await r.text();
     if (!r.ok) throw new Error(txt || String(r.status));
